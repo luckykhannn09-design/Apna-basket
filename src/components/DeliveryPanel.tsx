@@ -39,6 +39,7 @@ export const DeliveryPanel: React.FC<DeliveryPanelProps> = ({
   const [locality, setLocality] = useState(PURNIA_LOCALITIES[0].name);
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('weekly');
   const [msg, setMsg] = useState('');
+  const [errMsg, setErrMsg] = useState('');
 
   const availableJobs = useMemo(
     () => orders.filter((o) => o.status === 'ready' && !o.deliveryPartnerOwnerId),
@@ -91,8 +92,24 @@ export const DeliveryPanel: React.FC<DeliveryPanelProps> = ({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          await onRegisterPartner({ name, phone, vehicleType, vehicleNumber, locality });
-          setMsg('Partner registration submitted for Admin approval.');
+          setErrMsg('');
+          setMsg('');
+          if (phone.trim().length < 10) {
+            setErrMsg('Please enter a valid 10-digit mobile number.');
+            return;
+          }
+          try {
+            await onRegisterPartner({
+              name: name.trim(),
+              phone: phone.trim(),
+              vehicleType,
+              vehicleNumber: vehicleNumber.trim(),
+              locality,
+            });
+            setMsg('Partner registration submitted for Admin approval.');
+          } catch (err) {
+            setErrMsg(err instanceof Error ? err.message : 'Unable to submit registration.');
+          }
         }}
         className="max-w-xl mx-auto bg-white rounded-3xl p-6 md:p-8 border border-[#EAE0D5] space-y-4"
       >
@@ -150,6 +167,7 @@ export const DeliveryPanel: React.FC<DeliveryPanelProps> = ({
         >
           Submit Delivery Registration
         </button>
+        {errMsg && <p className="text-xs text-[#871C36] font-semibold">{errMsg}</p>}
         {msg && <p className="text-xs text-[#0E7C47] font-semibold">{msg}</p>}
       </form>
     );
@@ -176,6 +194,12 @@ export const DeliveryPanel: React.FC<DeliveryPanelProps> = ({
         </div>
       </div>
 
+      {errMsg && (
+        <div className="rounded-xl bg-[#871C36]/10 text-[#6B1228] px-4 py-3 text-xs font-semibold">
+          {errMsg}
+        </div>
+      )}
+
       {/* Active Delivery Map */}
       {activeJob && (
         <div className="bg-white rounded-3xl border border-[#EAE0D5] p-5 space-y-4">
@@ -198,7 +222,14 @@ export const DeliveryPanel: React.FC<DeliveryPanelProps> = ({
               </a>
               {activeJob.status === 'ready' && (
                 <button
-                  onClick={() => onMarkPickedUp(activeJob)}
+                  onClick={async () => {
+                    setErrMsg('');
+                    try {
+                      await onMarkPickedUp(activeJob);
+                    } catch (err) {
+                      setErrMsg(err instanceof Error ? err.message : 'Unable to update pickup status.');
+                    }
+                  }}
                   className="px-4 py-2 rounded-xl bg-[#D9A441] text-[#24060E] text-xs font-bold cursor-pointer"
                 >
                   Mark Picked Up
@@ -206,7 +237,14 @@ export const DeliveryPanel: React.FC<DeliveryPanelProps> = ({
               )}
               {activeJob.status === 'picked_up' && (
                 <button
-                  onClick={() => onMarkDelivered(activeJob)}
+                  onClick={async () => {
+                    setErrMsg('');
+                    try {
+                      await onMarkDelivered(activeJob);
+                    } catch (err) {
+                      setErrMsg(err instanceof Error ? err.message : 'Unable to complete delivery.');
+                    }
+                  }}
                   className="px-4 py-2 rounded-xl bg-[#0E7C47] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
@@ -252,7 +290,14 @@ export const DeliveryPanel: React.FC<DeliveryPanelProps> = ({
                 </span>
                 <button
                   disabled={myPartner.approvedStatus !== 'approved'}
-                  onClick={() => onAcceptDelivery(job)}
+                  onClick={async () => {
+                    setErrMsg('');
+                    try {
+                      await onAcceptDelivery(job);
+                    } catch (err) {
+                      setErrMsg(err instanceof Error ? err.message : 'Unable to accept delivery.');
+                    }
+                  }}
                   className="px-4 py-2 rounded-xl bg-[#0E7C47] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
                 >
                   Accept Delivery

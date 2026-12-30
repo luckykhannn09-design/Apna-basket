@@ -207,6 +207,38 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "customerName", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "MovieBooking": {
+      "title": "Movie Booking",
+      "description": "Purnia cinema ticket booking with seats, showtime, and payment verification state.",
+      "type": "object",
+      "properties": {
+        "bookingCode": { "type": "string", "maxLength": 40 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 24 },
+        "movieId": { "type": "string", "maxLength": 80 },
+        "movieTitle": { "type": "string", "maxLength": 140 },
+        "posterUrl": { "type": "string", "maxLength": 500 },
+        "cinemaId": { "type": "string", "maxLength": 80 },
+        "cinemaName": { "type": "string", "maxLength": 140 },
+        "cinemaAddress": { "type": "string", "maxLength": 280 },
+        "showDate": { "type": "string", "maxLength": 20 },
+        "showTime": { "type": "string", "maxLength": 24 },
+        "format": { "type": "string", "maxLength": 40 },
+        "seats": { "type": "array" },
+        "seatTier": { "type": "string", "enum": ["Silver", "Gold", "Recliner"] },
+        "ticketSubtotal": { "type": "number" },
+        "convenienceFee": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "CARD", "RAZORPAY", "COD"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "failed", "refunded"] },
+        "paymentRef": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["confirmed", "cancelled", "refunded"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookingCode", "userId", "customerName", "customerPhone", "movieId", "movieTitle", "posterUrl", "cinemaId", "cinemaName", "cinemaAddress", "showDate", "showTime", "format", "seats", "seatTier", "ticketSubtotal", "convenienceFee", "totalAmount", "paymentMethod", "paymentStatus", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -218,6 +250,7 @@
     "/deliveryPartners/{partnerId}": { "schema": "DeliveryPartner", "description": "Delivery partners and wallets" },
     "/orders/{orderId}": { "schema": "Order", "description": "Customer orders and live status" },
     "/transactions/{txId}": { "schema": "Transaction", "description": "Commission and wallet ledger" },
-    "/complaints/{complaintId}": { "schema": "Complaint", "description": "Customer support tickets" }
+    "/complaints/{complaintId}": { "schema": "Complaint", "description": "Customer support tickets" },
+    "/movieBookings/{bookingId}": { "schema": "MovieBooking", "description": "Purnia cinema ticket bookings" }
   }
 }

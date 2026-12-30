@@ -274,6 +274,47 @@ service cloud.firestore {
         data.updatedAt is string && data.updatedAt.size() <= 64;
     }
 
+    function isValidMovieBooking(data) {
+      return data.keys().hasAll([
+          'bookingCode', 'userId', 'customerName', 'customerPhone',
+          'movieId', 'movieTitle', 'posterUrl', 'cinemaId', 'cinemaName', 'cinemaAddress',
+          'showDate', 'showTime', 'format', 'seats', 'seatTier',
+          'ticketSubtotal', 'convenienceFee', 'totalAmount',
+          'paymentMethod', 'paymentStatus', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookingCode', 'userId', 'customerName', 'customerPhone',
+          'movieId', 'movieTitle', 'posterUrl', 'cinemaId', 'cinemaName', 'cinemaAddress',
+          'showDate', 'showTime', 'format', 'seats', 'seatTier',
+          'ticketSubtotal', 'convenienceFee', 'totalAmount',
+          'paymentMethod', 'paymentStatus', 'paymentRef', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.bookingCode is string && data.bookingCode.size() <= 40 &&
+        isValidId(data.userId) &&
+        data.customerName is string && data.customerName.size() <= 120 &&
+        data.customerPhone is string && data.customerPhone.size() <= 24 &&
+        data.movieId is string && data.movieId.size() <= 80 &&
+        data.movieTitle is string && data.movieTitle.size() <= 140 &&
+        data.posterUrl is string && data.posterUrl.size() <= 500 &&
+        data.cinemaId is string && data.cinemaId.size() <= 80 &&
+        data.cinemaName is string && data.cinemaName.size() <= 140 &&
+        data.cinemaAddress is string && data.cinemaAddress.size() <= 280 &&
+        data.showDate is string && data.showDate.size() <= 20 &&
+        data.showTime is string && data.showTime.size() <= 24 &&
+        data.format is string && data.format.size() <= 40 &&
+        data.seats is list && data.seats.size() > 0 && data.seats.size() <= 10 &&
+        data.seatTier in ['Silver', 'Gold', 'Recliner'] &&
+        data.ticketSubtotal is number && data.ticketSubtotal > 0 && data.ticketSubtotal <= 50000 &&
+        data.convenienceFee is number && data.convenienceFee >= 0 && data.convenienceFee <= 2000 &&
+        data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 52000 &&
+        data.paymentMethod in ['UPI', 'CARD', 'RAZORPAY', 'COD'] &&
+        data.paymentStatus in ['pending', 'paid', 'failed', 'refunded'] &&
+        isOptString(data, 'paymentRef', 140) &&
+        data.status in ['confirmed', 'cancelled', 'refunded'] &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
     // --- Collection Rules ---
 
     // Startup connection check document (public read-only)
@@ -477,6 +518,24 @@ service cloud.firestore {
         incoming().status == 'open';
       allow update: if isAdmin() && isValidId(complaintId) && isValidComplaint(incoming());
       allow delete: if isAdmin() && isValidId(complaintId);
+    }
+
+    // Movie Ticket Bookings (owner or admin read; owner create & cancel; admin full control)
+    match /movieBookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(bookingId) && isValidMovieBooking(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'confirmed';
+      allow update: if isSignedIn() && isValidId(bookingId) && isValidMovieBooking(incoming()) && (
+        isAdmin() || (
+          existing().userId == request.auth.uid &&
+          existing().status == 'confirmed' &&
+          incoming().status == 'cancelled' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(bookingId);
     }
   }
 }

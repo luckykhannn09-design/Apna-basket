@@ -15,6 +15,7 @@ import {
 import {
   Bell,
   Clock,
+  Film,
   Heart,
   Home,
   LayoutGrid,
@@ -68,9 +69,11 @@ import {
   Complaint,
   DeliveryPartner,
   Language,
+  MovieBooking,
   Order,
   OrderStatus,
   PaymentMethod,
+  PaymentStatus,
   PlatformSettings,
   Product,
   ProductCategory,
@@ -88,6 +91,9 @@ import { DeliveryPanel } from './components/DeliveryPanel';
 import { AdminPanel } from './components/AdminPanel';
 import { PurniaMap } from './components/PurniaMap';
 import { NewOrderAlertModal } from './components/NewOrderAlertModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { MovieBookingView } from './components/MovieBookingView';
+import { PURNIA_MOVIES } from './lib/movies';
 
 interface SpeechRecognitionInstance {
   lang: string;
@@ -119,6 +125,7 @@ export default function App() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [partners, setPartners] = useState<DeliveryPartner[]>([]);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
+  const [movieBookings, setMovieBookings] = useState<MovieBooking[]>([]);
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -201,6 +208,7 @@ export default function App() {
         setOrders([]);
         setPartners([]);
         setComplaints([]);
+        setMovieBookings([]);
         stopLoopingOrderBell();
         return;
       }
@@ -318,15 +326,23 @@ export default function App() {
         query(collection(db, ordersPath), where('deliveryPartnerOwnerId', '==', uid), limit(40)),
         query(collection(db, ordersPath), where('status', '==', 'ready'), limit(25)),
       ];
-      queries.forEach((qRef) => {
+      const buckets: Array<Record<string, Order>> = queries.map(() => ({}));
+      const syncBuckets = () => {
+        Object.keys(mergedMap).forEach((k) => delete mergedMap[k]);
+        buckets.forEach((b) => Object.assign(mergedMap, b));
+        syncState();
+      };
+      queries.forEach((qRef, idx) => {
         unsubs.push(
           onSnapshot(
             qRef,
             (snap) => {
+              const nextBucket: Record<string, Order> = {};
               snap.docs.forEach((d) => {
-                mergedMap[d.id] = { id: d.id, ...(d.data() as Omit<Order, 'id'>) };
+                nextBucket[d.id] = { id: d.id, ...(d.data() as Omit<Order, 'id'>) };
               });
-              syncState();
+              buckets[idx] = nextBucket;
+              syncBuckets();
             },
             () => {}
           )
@@ -348,6 +364,10 @@ export default function App() {
       ? query(collection(db, 'complaints'), limit(50))
       : query(collection(db, 'complaints'), where('userId', '==', fbUser.uid), limit(25));
 
+    const mQuery = isAdmin
+      ? query(collection(db, 'movieBookings'), limit(60))
+      : query(collection(db, 'movieBookings'), where('userId', '==', fbUser.uid), limit(30));
+
     const unsubP = onSnapshot(
       pQuery,
       (snap) => {
@@ -364,10 +384,21 @@ export default function App() {
       },
       () => {}
     );
+    const unsubM = onSnapshot(
+      mQuery,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<MovieBooking, 'id'>) }))
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setMovieBookings(list);
+      },
+      () => {}
+    );
 
     return () => {
       unsubP();
       unsubC();
+      unsubM();
     };
   }, [authReady, fbUser, isAdmin]);
 
@@ -519,6 +550,7 @@ export default function App() {
     customerLat: number;
     customerLng: number;
     paymentMethod: PaymentMethod;
+    paymentStatus: PaymentStatus;
     paymentRef?: string;
   }) => {
     if (!fbUser || cart.length === 0) return;
@@ -577,7 +609,7 @@ export default function App() {
         deliveryFee,
         totalAmount,
         paymentMethod: payload.paymentMethod,
-        paymentStatus: payload.paymentMethod === 'COD' ? 'pending' : 'paid',
+        paymentStatus: payload.paymentStatus,
         ...(payload.paymentRef ? { paymentRef: payload.paymentRef } : {}),
         commissionPercent,
         adminCommission,
@@ -1055,6 +1087,14 @@ export default function App() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setView('movies')}
+                    className="h-11 px-5 rounded-xl bg-[#D9A441] hover:bg-[#e5b352] text-[#24060E] text-sm font-bold transition cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Film className="w-4 h-4" />
+                    {t.movies}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setView('map')}
                     className="h-11 px-5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-xs text-white text-sm font-semibold transition cursor-pointer inline-flex items-center gap-1.5"
                   >
@@ -1119,6 +1159,55 @@ export default function App() {
                         {language === 'hi' ? card.titleHi : card.title}
                       </p>
                       <p className="text-[11px] text-white/80 line-clamp-1">{card.subtitle}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Purnia Movie Tickets Highlight Strip */}
+            <section className="rounded-3xl bg-gradient-to-r from-[#24060E] via-[#3B0A18] to-[#520F22] text-white p-5 md:p-6 space-y-4 shadow-md">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#F4D078] inline-flex items-center gap-1">
+                    <Film className="w-3.5 h-3.5" />
+                    Purnia Cinemas · Instant Digital Pass
+                  </p>
+                  <h2 className="font-display text-xl md:text-2xl font-extrabold">
+                    {t.bookTickets}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setView('movies')}
+                  className="px-4 py-2 rounded-xl bg-[#D9A441] text-[#24060E] text-xs font-bold hover:bg-[#e5b352] cursor-pointer"
+                >
+                  View All Shows →
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {PURNIA_MOVIES.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setView('movies')}
+                    className="group relative rounded-2xl overflow-hidden bg-[#16040A] text-left cursor-pointer"
+                  >
+                    <div className="aspect-[2/3] w-full overflow-hidden">
+                      <img
+                        src={m.posterUrl}
+                        alt={m.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+                    <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                      <p className="font-display font-bold text-xs text-white truncate">
+                        {language === 'hi' ? m.titleHi : m.title}
+                      </p>
+                      <p className="text-[10px] text-[#F4D078] font-semibold">
+                        ★ {m.rating} · From ₹{m.basePrice}
+                      </p>
                     </div>
                   </button>
                 ))}
@@ -1373,12 +1462,43 @@ export default function App() {
           />
         )}
 
+        {view === 'movies' && (
+          <MovieBookingView
+            isSignedIn={Boolean(fbUser)}
+            language={language}
+            defaultName={profile?.displayName || fbUser?.displayName || ''}
+            defaultPhone={profile?.phone || ''}
+            bookings={movieBookings}
+            onSignIn={() => signInWithGooglePopup()}
+            onCreateBooking={async (payload) => {
+              if (!fbUser) return;
+              const now = new Date().toISOString();
+              const bookingId = `mov-${Date.now()}`;
+              await setDoc(doc(db, 'movieBookings', bookingId), {
+                ...payload,
+                userId: fbUser.uid,
+                createdAt: now,
+                updatedAt: now,
+              });
+              showToast(`Movie tickets booked! Pass #${payload.bookingCode}`);
+            }}
+            onCancelBooking={async (booking) => {
+              await updateDoc(doc(db, 'movieBookings', booking.id), {
+                status: 'cancelled',
+                updatedAt: new Date().toISOString(),
+              });
+              showToast(`Ticket #${booking.bookingCode} cancelled.`);
+            }}
+          />
+        )}
+
         {view === 'admin' && (
           <AdminPanel
             isAdmin={isAdmin}
             shops={shops}
             partners={partners}
             orders={orders}
+            movieBookings={movieBookings}
             complaints={complaints}
             settings={settings}
             onApproveShop={async (shop, status) => {
@@ -1412,6 +1532,14 @@ export default function App() {
                 updatedAt: new Date().toISOString(),
               });
               showToast(`Order #${order.orderCode} refunded.`);
+            }}
+            onRefundMovieBooking={async (booking) => {
+              await updateDoc(doc(db, 'movieBookings', booking.id), {
+                status: 'refunded',
+                paymentStatus: 'refunded',
+                updatedAt: new Date().toISOString(),
+              });
+              showToast(`Movie booking #${booking.bookingCode} refunded.`);
             }}
             onResolveComplaint={async (complaint, adminReply) => {
               await updateDoc(doc(db, 'complaints', complaint.id), {
@@ -1453,6 +1581,8 @@ export default function App() {
               )}
             </div>
 
+            <PWAInstallButton variant="card" />
+
             <div className="grid sm:grid-cols-2 gap-4">
               {[
                 {
@@ -1475,6 +1605,13 @@ export default function App() {
                   sub: 'Approvals, commissions, reports, refunds & catalog',
                   icon: Shield,
                   color: 'text-[#3B0A18]',
+                },
+                {
+                  id: 'movies' as AppView,
+                  title: t.bookTickets,
+                  sub: 'Miraj, Fun Cinemas, Chitramandir & Rupbani seat booking',
+                  icon: Film,
+                  color: 'text-[#871C36]',
                 },
                 {
                   id: 'map' as AppView,
@@ -1579,7 +1716,7 @@ export default function App() {
           ].map(({ id, label, icon: Icon }) => {
             const active =
               view === id ||
-              (id === 'profile' && ['seller', 'delivery', 'admin', 'map'].includes(view));
+              (id === 'profile' && ['seller', 'delivery', 'admin', 'map', 'movies'].includes(view));
             return (
               <button
                 key={id}

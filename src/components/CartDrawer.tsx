@@ -16,11 +16,13 @@ import {
   CartItem,
   Language,
   PaymentMethod,
+  PaymentStatus,
   PlatformSettings,
   PurniaLocality,
   Shop,
 } from '../types';
 import { estimateDelivery, PURNIA_LOCALITIES } from '../lib/purnia';
+import { fetchPaymentConfig, PaymentGatewayConfig, runRazorpayPayment } from '../lib/payments';
 
 interface CartDrawerProps {
   open: boolean;
@@ -47,15 +49,9 @@ interface CartDrawerProps {
     customerLat: number;
     customerLng: number;
     paymentMethod: PaymentMethod;
+    paymentStatus: PaymentStatus;
     paymentRef?: string;
   }) => Promise<void>;
-}
-
-interface PaymentConfig {
-  razorpayConfigured: boolean;
-  keyId: string | null;
-  upiVpa: string;
-  merchantName: string;
 }
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({
@@ -86,7 +82,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [upiRef, setUpiRef] = useState('');
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
-  const [payConfig, setPayConfig] = useState<PaymentConfig | null>(null);
+  const [payConfig, setPayConfig] = useState<PaymentGatewayConfig | null>(null);
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
 
   useEffect(() => {
     if (defaultName && !name) setName(defaultName);
@@ -102,10 +99,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    fetch('/api/payments/config')
-      .then((r) => r.json())
-      .then((data) => setPayConfig(data))
-      .catch(() => {});
+    fetchPaymentConfig().then(setPayConfig);
   }, [open]);
 
   if (!open) return null;
@@ -178,6 +172,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     }
 
     try {
+      let paymentStatus: PaymentStatus = 'pending';
+      let paymentRef: string | undefined = paymentMethod === 'UPI' ? upiRef.trim() : undefined;
+
+      if (paymentMethod === 'RAZORPAY') {
+        setVerifyingPayment(true);
+        const verified = await runRazorpayPayment({
+          amountInRupees: totalAmount,
+          receipt: `AB-${Date.now()}`,
+          description: `Apna Basket Order (${items.length} items)`,
+          customerName: name.trim(),
+          customerPhone: phone.trim(),
+        });
+        paymentStatus = 'paid';
+        paymentRef = verified.paymentId;
+      }
+
       await onPlaceOrder({
         customerName: name.trim(),
         customerPhone: phone.trim(),
@@ -185,10 +195,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         customerLat: coords.lat,
         customerLng: coords.lng,
         paymentMethod,
-        paymentRef: paymentMethod === 'UPI' ? upiRef.trim() : undefined,
+        paymentStatus,
+        paymentRef,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to place order. Please try again.');
+    } finally {
+      setVerifyingPayment(false);
     }
   };
 
@@ -453,12 +466,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="p-4 bg-white border-t border-[#E6DCD0] shrink-0 pb-safe">
               <button
                 type="submit"
-                disabled={placingOrder}
+                disabled={placingOrder || verifyingPayment}
                 className="w-full h-13 rounded-2xl bg-[#0E7C47] hover:bg-[#095B33] disabled:opacity-60 text-white font-bold text-base flex items-center justify-between px-5 shadow-lg transition cursor-pointer"
               >
                 <span className="tabular-nums">₹{totalAmount}</span>
                 <span>
-                  {placingOrder
+                  {verifyingPayment
+                    ? 'Verifying Payment...'
+                    : placingOrder
                     ? 'Placing Order...'
                     : !isSignedIn
                     ? 'Sign In & Place Order'

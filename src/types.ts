@@ -32,7 +32,8 @@ export type AppView =
   | 'seller'
   | 'delivery'
   | 'admin'
-  | 'map';
+  | 'map'
+  | 'movies';
 
 export interface PlatformSettings {
   baseDeliveryFee: number;
@@ -219,4 +220,59 @@ export interface PurniaLocality {
   lat: number;
   lng: number;
   pincode: string;
+}
+
+export type SeatTier = 'Silver' | 'Gold' | 'Recliner';
+export type MovieBookingStatus = 'confirmed' | 'cancelled' | 'refunded';
+
+export interface MovieItem {
+  id: string;
+  title: string;
+  titleHi: string;
+  language: string;
+  genre: string;
+  duration: string;
+  certificate: 'U' | 'U/A' | 'A';
+  rating: number;
+  formats: string[];
+  posterUrl: string;
+  synopsis: string;
+  basePrice: number;
+}
+
+export interface CinemaHall {
+  id: string;
+  name: string;
+  locality: string;
+  address: string;
+  screens: string[];
+  showtimes: string[];
+}
+
+export interface MovieBooking {
+  id: string;
+  bookingCode: string;
+  userId: string;
+  customerName: string;
+  customerPhone: string;
+  movieId: string;
+  movieTitle: string;
+  posterUrl: string;
+  cinemaId: string;
+  cinemaName: string;
+  cinemaAddress: string;
+  showDate: string;
+  showTime: string;
+  format: string;
+  seats: string[];
+  seatTier: SeatTier;
+  ticketSubtotal: number;
+  convenienceFee: number;
+  totalAmount: number;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  paymentRef?: string;
+  status: MovieBookingStatus;
+  createdAt: string;
+  updatedAt: string;
 }

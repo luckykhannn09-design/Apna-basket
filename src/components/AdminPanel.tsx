@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Database,
+  Film,
   Shield,
   SlidersHorizontal,
   Store,
@@ -9,13 +10,14 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Complaint, DeliveryPartner, Order, PlatformSettings, Shop } from '../types';
+import { Complaint, DeliveryPartner, MovieBooking, Order, PlatformSettings, Shop } from '../types';
 
 interface AdminPanelProps {
   isAdmin: boolean;
   shops: Shop[];
   partners: DeliveryPartner[];
   orders: Order[];
+  movieBookings: MovieBooking[];
   complaints: Complaint[];
   settings: PlatformSettings;
   onApproveShop: (shop: Shop, status: 'approved' | 'rejected') => Promise<void>;
@@ -23,6 +25,7 @@ interface AdminPanelProps {
   onApprovePartner: (partner: DeliveryPartner, status: 'approved' | 'rejected') => Promise<void>;
   onUpdateSettings: (next: PlatformSettings) => Promise<void>;
   onRefundOrder: (order: Order) => Promise<void>;
+  onRefundMovieBooking: (booking: MovieBooking) => Promise<void>;
   onResolveComplaint: (complaint: Complaint, reply: string) => Promise<void>;
   onSeedCatalog: () => Promise<void>;
 }
@@ -32,6 +35,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   shops,
   partners,
   orders,
+  movieBookings,
   complaints,
   settings,
   onApproveShop,
@@ -39,10 +43,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onApprovePartner,
   onUpdateSettings,
   onRefundOrder,
+  onRefundMovieBooking,
   onResolveComplaint,
   onSeedCatalog,
 }) => {
-  const [tab, setTab] = useState<'overview' | 'shops' | 'riders' | 'orders' | 'complaints' | 'settings'>('overview');
+  const [tab, setTab] = useState<'overview' | 'shops' | 'riders' | 'orders' | 'movies' | 'complaints' | 'settings'>('overview');
   const [baseFee, setBaseFee] = useState(String(settings.baseDeliveryFee));
   const [freeThreshold, setFreeThreshold] = useState(String(settings.freeDeliveryThreshold));
   const [sellerComm, setSellerComm] = useState(String(settings.defaultSellerCommissionPercent));
@@ -50,6 +55,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [announcement, setAnnouncement] = useState(settings.announcementText || '');
   const [seeding, setSeeding] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
+  const [errMsg, setErrMsg] = useState('');
+
+  useEffect(() => {
+    setBaseFee(String(settings.baseDeliveryFee));
+    setFreeThreshold(String(settings.freeDeliveryThreshold));
+    setSellerComm(String(settings.defaultSellerCommissionPercent));
+    setRiderCommVal(String(settings.defaultDeliveryCommissionValue));
+    setAnnouncement(settings.announcementText || '');
+  }, [settings]);
 
   if (!isAdmin) {
     return (
@@ -102,6 +116,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </button>
       </div>
 
+      {errMsg && (
+        <div className="rounded-xl bg-[#871C36]/10 text-[#6B1228] px-4 py-3 text-xs font-semibold">
+          {errMsg}
+        </div>
+      )}
       {statusMsg && (
         <div className="rounded-xl bg-[#0E7C47]/10 text-[#0E7C47] px-4 py-3 text-xs font-semibold">
           {statusMsg}
@@ -110,7 +129,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-1.5 bg-[#F1E9DD] p-1 rounded-xl w-fit">
-        {(['overview', 'shops', 'riders', 'orders', 'complaints', 'settings'] as const).map((t) => (
+        {(['overview', 'shops', 'riders', 'orders', 'movies', 'complaints', 'settings'] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -282,6 +301,54 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
+      {tab === 'movies' && (
+        <div className="space-y-3">
+          {movieBookings.length === 0 ? (
+            <div className="bg-white rounded-2xl p-6 border border-[#EAE0D5] text-sm text-[#6B5A5E]">
+              No movie ticket bookings yet.
+            </div>
+          ) : (
+            movieBookings.map((b) => (
+              <div
+                key={b.id}
+                className="bg-white rounded-2xl p-4 border border-[#EAE0D5] flex flex-wrap items-center justify-between gap-3 text-sm tabular-nums"
+              >
+                <div className="flex items-center gap-3">
+                  <Film className="w-5 h-5 text-[#6B1228] shrink-0" />
+                  <div>
+                    <p className="font-bold text-[#1F1215]">
+                      #{b.bookingCode} · {b.movieTitle} ({b.seats.join(', ')})
+                    </p>
+                    <p className="text-xs text-[#6B5A5E]">
+                      {b.customerName} · {b.cinemaName} · {b.showDate} {b.showTime} · ₹{b.totalAmount} ({b.paymentMethod}/{b.paymentStatus})
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold capitalize text-[#3B0A18]">{b.status}</span>
+                  {b.status !== 'refunded' && (
+                    <button
+                      onClick={async () => {
+                        setErrMsg('');
+                        try {
+                          await onRefundMovieBooking(b);
+                          setStatusMsg(`Movie booking #${b.bookingCode} refunded.`);
+                        } catch (err) {
+                          setErrMsg(err instanceof Error ? err.message : 'Unable to refund booking.');
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg border border-[#871C36]/30 text-[#871C36] text-xs font-bold cursor-pointer"
+                    >
+                      Mark Refunded
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
       {tab === 'complaints' && (
         <div className="space-y-3">
           {complaints.length === 0 ? (
@@ -317,16 +384,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            await onUpdateSettings({
-              ...settings,
-              baseDeliveryFee: Number(baseFee),
-              freeDeliveryThreshold: Number(freeThreshold),
-              defaultSellerCommissionPercent: Number(sellerComm),
-              defaultDeliveryCommissionValue: Number(riderCommVal),
-              announcementText: announcement,
-              updatedAt: new Date().toISOString(),
-            });
-            setStatusMsg('Platform settings saved successfully.');
+            setErrMsg('');
+            setStatusMsg('');
+            const fee = Math.min(500, Math.max(0, Number(baseFee) || 0));
+            const thresh = Math.min(50000, Math.max(0, Number(freeThreshold) || 0));
+            const sComm = Math.min(50, Math.max(0, Number(sellerComm) || 0));
+            const rComm = Math.min(500, Math.max(0, Number(riderCommVal) || 0));
+            try {
+              await onUpdateSettings({
+                ...settings,
+                baseDeliveryFee: fee,
+                freeDeliveryThreshold: thresh,
+                defaultSellerCommissionPercent: sComm,
+                defaultDeliveryCommissionValue: rComm,
+                announcementText: announcement.trim().slice(0, 240),
+                updatedAt: new Date().toISOString(),
+              });
+              setStatusMsg('Platform settings saved successfully.');
+            } catch (err) {
+              setErrMsg(err instanceof Error ? err.message : 'Unable to save settings.');
+            }
           }}
           className="bg-white rounded-3xl p-6 border border-[#EAE0D5] space-y-4 max-w-xl"
         >

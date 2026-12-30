@@ -1,0 +1,33 @@
+{
+  "appId": "in.apnabasket.purnia",
+  "appName": "APNA BASKET",
+  "webDir": "dist",
+  "backgroundColor": "#3B0A18",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#3B0A18"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "backgroundColor": "#3B0A18",
+      "androidSplashResourceName": "splash",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#3B0A18",
+      "sound": "order_bell.wav"
+    }
+  }
+}

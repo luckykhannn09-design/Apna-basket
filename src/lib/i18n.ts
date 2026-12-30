@@ -38,6 +38,8 @@ export const COPY: Record<
     newOrderAlert: string;
     testBell: string;
     enableAlerts: string;
+    movies: string;
+    bookTickets: string;
   }
 > = {
   en: {
@@ -76,6 +78,8 @@ export const COPY: Record<
     newOrderAlert: 'New Order Alert!',
     testBell: 'Test Bell Alert',
     enableAlerts: 'Enable Lock-Screen Alerts',
+    movies: 'Movies',
+    bookTickets: 'Book Movie Tickets',
   },
   hi: {
     tagline: 'हर ज़रूरत, आपके पास!',
@@ -113,5 +117,7 @@ export const COPY: Record<
     newOrderAlert: 'नया ऑर्डर आया है!',
     testBell: 'घंटी टेस्ट करें',
     enableAlerts: 'लॉक-स्क्रीन अलर्ट चालू करें',
+    movies: 'मूवी',
+    bookTickets: 'मूवी टिकट बुक करें',
   },
 };

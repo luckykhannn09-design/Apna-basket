@@ -78,6 +78,7 @@ export const SellerPanel: React.FC<SellerPanelProps> = ({
   const [pImageUrl, setPImageUrl] = useState(BRAND_IMAGES.topDeals);
   const [pDesc, setPDesc] = useState('');
   const [msg, setMsg] = useState('');
+  const [errMsg, setErrMsg] = useState('');
 
   const shopOrders = useMemo(
     () => (myShop ? orders.filter((o) => o.shopId === myShop.id) : []),
@@ -124,17 +125,27 @@ export const SellerPanel: React.FC<SellerPanelProps> = ({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          setErrMsg('');
+          setMsg('');
+          if (phone.trim().length < 10) {
+            setErrMsg('Please enter a valid 10-digit mobile number.');
+            return;
+          }
           const loc = PURNIA_LOCALITIES.find((l) => l.id === localityId) || PURNIA_LOCALITIES[0];
-          await onRegisterShop({
-            ownerName,
-            shopName,
-            phone,
-            locality: loc.name,
-            address,
-            lat: loc.lat,
-            lng: loc.lng,
-          });
-          setMsg('Shop registered! Awaiting Admin approval.');
+          try {
+            await onRegisterShop({
+              ownerName: ownerName.trim(),
+              shopName: shopName.trim(),
+              phone: phone.trim(),
+              locality: loc.name,
+              address: address.trim(),
+              lat: loc.lat,
+              lng: loc.lng,
+            });
+            setMsg('Shop registered! Awaiting Admin approval.');
+          } catch (err) {
+            setErrMsg(err instanceof Error ? err.message : 'Unable to register shop.');
+          }
         }}
         className="max-w-xl mx-auto bg-white rounded-3xl p-6 md:p-8 border border-[#EAE0D5] space-y-4"
       >
@@ -195,6 +206,7 @@ export const SellerPanel: React.FC<SellerPanelProps> = ({
         >
           Submit Shop for Approval
         </button>
+        {errMsg && <p className="text-xs text-[#871C36] font-semibold">{errMsg}</p>}
         {msg && <p className="text-xs text-[#0E7C47] font-semibold">{msg}</p>}
       </form>
     );
@@ -202,33 +214,47 @@ export const SellerPanel: React.FC<SellerPanelProps> = ({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrMsg('');
+    setMsg('');
     const priceNum = Number(pPrice);
-    const mrpNum = Math.max(Number(pMrp) || priceNum, priceNum);
-    await onSaveProduct(
-      {
-        shopId: myShop.id,
-        ownerId: myShop.ownerId,
-        shopName: myShop.shopName,
-        name: pName.trim(),
-        category: pCategory,
-        description: pDesc.trim(),
-        price: priceNum,
-        mrp: mrpNum,
-        unit: pUnit.trim(),
-        stock: Number(pStock) || 0,
-        imageUrl: pImageUrl,
-        isActive: true,
-        rating: 4.7,
-        isFavourite: false,
-      },
-      editingId || undefined
-    );
-    setEditingId(null);
-    setPName('');
-    setPPrice('');
-    setPMrp('');
-    setPDesc('');
-    setMsg('Product saved to Apna Basket catalog.');
+    const mrpNum = Number(pMrp) || priceNum;
+    if (!Number.isFinite(priceNum) || priceNum <= 0) {
+      setErrMsg('Product price must be greater than ₹0.');
+      return;
+    }
+    if (mrpNum < priceNum) {
+      setErrMsg('MRP must be equal to or greater than selling price.');
+      return;
+    }
+    try {
+      await onSaveProduct(
+        {
+          shopId: myShop.id,
+          ownerId: myShop.ownerId,
+          shopName: myShop.shopName,
+          name: pName.trim(),
+          category: pCategory,
+          description: pDesc.trim(),
+          price: priceNum,
+          mrp: mrpNum,
+          unit: pUnit.trim(),
+          stock: Math.max(0, Number(pStock) || 0),
+          imageUrl: pImageUrl,
+          isActive: true,
+          rating: 4.7,
+          isFavourite: false,
+        },
+        editingId || undefined
+      );
+      setEditingId(null);
+      setPName('');
+      setPPrice('');
+      setPMrp('');
+      setPDesc('');
+      setMsg('Product saved to Apna Basket catalog.');
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : 'Unable to save product.');
+    }
   };
 
   return (
@@ -324,6 +350,7 @@ export const SellerPanel: React.FC<SellerPanelProps> = ({
         ))}
       </div>
 
+      {errMsg && <p className="text-xs text-[#871C36] font-semibold">{errMsg}</p>}
       {msg && <p className="text-xs text-[#0E7C47] font-semibold">{msg}</p>}
 
       {tab === 'orders' && (
@@ -366,13 +393,21 @@ export const SellerPanel: React.FC<SellerPanelProps> = ({
                     Status: {order.status.replace('_', ' ')}
                   </span>
                   {order.status === 'placed' && (
-                    <button
-                      onClick={() => onUpdateOrderStatus(order, 'accepted')}
-                      className="px-4 py-2 rounded-xl bg-[#0E7C47] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      Accept Order
-                    </button>
+                    <>
+                      <button
+                        onClick={() => onUpdateOrderStatus(order, 'accepted')}
+                        className="px-4 py-2 rounded-xl bg-[#0E7C47] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        Accept Order
+                      </button>
+                      <button
+                        onClick={() => onUpdateOrderStatus(order, 'cancelled')}
+                        className="px-3.5 py-2 rounded-xl border border-[#871C36]/30 text-[#871C36] text-xs font-bold cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </>
                   )}
                   {order.status === 'accepted' && (
                     <button

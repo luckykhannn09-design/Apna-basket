@@ -45,6 +45,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [errMsg, setErrMsg] = useState('');
 
   if (!isSignedIn) {
     return (
@@ -69,15 +70,20 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   const handleComplaintSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject.trim() || !message.trim()) return;
-    await onSubmitComplaint({
-      orderId: complaintOrder?.id,
-      subject: subject.trim(),
-      message: message.trim(),
-    });
-    setFeedback('Your support request has been logged. Our Purnia team will reply shortly.');
-    setComplaintOrder(null);
-    setSubject('');
-    setMessage('');
+    setErrMsg('');
+    try {
+      await onSubmitComplaint({
+        orderId: complaintOrder?.id || undefined,
+        subject: subject.trim(),
+        message: message.trim(),
+      });
+      setFeedback('Your support request has been logged. Our Purnia team will reply shortly.');
+      setComplaintOrder(null);
+      setSubject('');
+      setMessage('');
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : 'Unable to submit support ticket.');
+    }
   };
 
   return (
@@ -97,6 +103,11 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
         </button>
       </div>
 
+      {errMsg && (
+        <div className="rounded-xl bg-[#871C36]/10 text-[#6B1228] px-4 py-3 text-sm font-medium">
+          {errMsg}
+        </div>
+      )}
       {feedback && (
         <div className="rounded-xl bg-[#0E7C47]/10 text-[#0E7C47] px-4 py-3 text-sm font-medium">
           {feedback}
@@ -279,7 +290,14 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                   {['placed', 'accepted'].includes(activeOrder.status) && (
                     <button
                       type="button"
-                      onClick={() => onCancelOrder(activeOrder, cancelReason)}
+                      onClick={async () => {
+                        setErrMsg('');
+                        try {
+                          await onCancelOrder(activeOrder, cancelReason);
+                        } catch (err) {
+                          setErrMsg(err instanceof Error ? err.message : 'Unable to cancel order.');
+                        }
+                      }}
                       className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#871C36]/30 text-[#871C36] text-xs font-bold hover:bg-[#871C36]/8 cursor-pointer"
                     >
                       <XCircle className="w-4 h-4" />
