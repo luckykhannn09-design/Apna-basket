@@ -1,0 +1,6 @@
+{
+  "name": "APNA BASKET",
+  "description": "Har Zaroorat, Aapke Paas! Hyperlocal quick-commerce shopping and 15-minute express delivery app for Purnia, Bihar with Customer, Shopkeeper, Delivery Partner, and Admin panels.",
+  "requestFramePermissions": ["geolocation", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

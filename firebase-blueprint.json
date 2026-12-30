@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Trusted administrator privilege marker.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "Platform Settings",
+      "description": "Global Apna Basket store hours, delivery charges, and default commission rates.",
+      "type": "object",
+      "properties": {
+        "baseDeliveryFee": { "type": "number" },
+        "freeDeliveryThreshold": { "type": "number" },
+        "defaultSellerCommissionPercent": { "type": "number" },
+        "defaultDeliveryCommissionType": { "type": "string", "enum": ["fixed", "percent"] },
+        "defaultDeliveryCommissionValue": { "type": "number" },
+        "storeOpenHour": { "type": "number" },
+        "storeCloseHour": { "type": "number" },
+        "isStoreOpenOverride": { "type": "boolean" },
+        "announcementText": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["baseDeliveryFee", "freeDeliveryThreshold", "defaultSellerCommissionPercent", "defaultDeliveryCommissionType", "defaultDeliveryCommissionValue", "storeOpenHour", "storeCloseHour", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user account profile and wallet details.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "role": { "type": "string", "enum": ["customer", "seller", "delivery", "admin"] },
+        "walletBalance": { "type": "number" },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "locality": { "type": "string", "maxLength": 120 },
+        "defaultAddress": { "type": "string", "maxLength": 300 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "fcmToken": { "type": "string", "maxLength": 512 },
+        "wishlist": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "walletBalance", "language", "createdAt", "updatedAt"]
+    },
+    "Shop": {
+      "title": "Shop",
+      "description": "Registered Purnia shopkeeper storefront.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "shopName": { "type": "string", "maxLength": 140 },
+        "locality": { "type": "string", "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 280 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "isOpen": { "type": "boolean" },
+        "approvedStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "commissionPercent": { "type": "number" },
+        "avgPrepMins": { "type": "number" },
+        "rating": { "type": "number" },
+        "totalSales": { "type": "number" },
+        "totalEarnings": { "type": "number" },
+        "totalCommissionPaid": { "type": "number" },
+        "fcmToken": { "type": "string", "maxLength": 512 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "shopName", "locality", "address", "phone", "lat", "lng", "isOpen", "approvedStatus", "commissionPercent", "avgPrepMins", "totalSales", "totalEarnings", "totalCommissionPaid", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catalog product sold by a Purnia shopkeeper.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "shopName": { "type": "string", "maxLength": 140 },
+        "name": { "type": "string", "maxLength": 140 },
+        "nameHi": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "enum": ["Fashion", "Winter", "Electronics", "Beauty", "Gifting", "Grocery"] },
+        "brand": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 600 },
+        "price": { "type": "number" },
+        "mrp": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 40 },
+        "stock": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "offerTag": { "type": "string", "maxLength": 60 },
+        "rating": { "type": "number" },
+        "isFavourite": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "ownerId", "shopName", "name", "category", "price", "mrp", "unit", "stock", "imageUrl", "isActive", "createdAt", "updatedAt"]
+    },
+    "DeliveryPartner": {
+      "title": "Delivery Partner",
+      "description": "Registered delivery rider account, vehicle, and automatic wallet earnings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "vehicleType": { "type": "string", "enum": ["Bike", "Scooter", "E-Rickshaw", "Cycle"] },
+        "vehicleNumber": { "type": "string", "maxLength": 40 },
+        "locality": { "type": "string", "maxLength": 100 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "isAvailable": { "type": "boolean" },
+        "approvedStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "commissionType": { "type": "string", "enum": ["fixed", "percent"] },
+        "commissionValue": { "type": "number" },
+        "walletBalance": { "type": "number" },
+        "totalDeliveries": { "type": "number" },
+        "totalEarned": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "phone", "vehicleType", "locality", "isAvailable", "approvedStatus", "commissionType", "commissionValue", "walletBalance", "totalDeliveries", "totalEarned", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with live status progression, routing coordinates, and commission split.",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "maxLength": 40 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 24 },
+        "customerAddress": { "type": "string", "maxLength": 320 },
+        "customerLocality": { "type": "string", "maxLength": 100 },
+        "customerLat": { "type": "number" },
+        "customerLng": { "type": "number" },
+        "shopId": { "type": "string", "maxLength": 128 },
+        "shopOwnerId": { "type": "string", "maxLength": 128 },
+        "shopName": { "type": "string", "maxLength": 140 },
+        "shopAddress": { "type": "string", "maxLength": 280 },
+        "shopLat": { "type": "number" },
+        "shopLng": { "type": "number" },
+        "deliveryPartnerId": { "type": "string", "maxLength": 128 },
+        "deliveryPartnerOwnerId": { "type": "string", "maxLength": 128 },
+        "deliveryPartnerName": { "type": "string", "maxLength": 120 },
+        "deliveryPartnerPhone": { "type": "string", "maxLength": 24 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "CARD", "RAZORPAY", "COD"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "failed", "refunded"] },
+        "paymentRef": { "type": "string", "maxLength": 140 },
+        "commissionPercent": { "type": "number" },
+        "adminCommission": { "type": "number" },
+        "sellerEarning": { "type": "number" },
+        "deliveryCommission": { "type": "number" },
+        "status": { "type": "string", "enum": ["placed", "accepted", "packing", "ready", "picked_up", "delivered", "cancelled", "refunded"] },
+        "cancelReason": { "type": "string", "maxLength": 240 },
+        "etaMinutes": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "isExpress15": { "type": "boolean" },
+        "alertAcknowledged": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderCode", "customerId", "customerName", "customerPhone", "customerAddress", "customerLat", "customerLng", "shopId", "shopOwnerId", "shopName", "shopLat", "shopLng", "items", "subtotal", "deliveryFee", "totalAmount", "paymentMethod", "paymentStatus", "commissionPercent", "adminCommission", "sellerEarning", "deliveryCommission", "status", "etaMinutes", "distanceKm", "isExpress15", "alertAcknowledged", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Immutable financial ledger record for seller sales, admin commissions, delivery payouts, and refunds.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["customer", "seller", "delivery", "admin"] },
+        "type": { "type": "string", "enum": ["sale_earning", "admin_commission", "delivery_commission", "wallet_credit", "refund"] },
+        "amount": { "type": "number" },
+        "description": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "orderId", "role", "type", "amount", "description", "createdAt"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Customer complaint and support ticket.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "subject": { "type": "string", "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 800 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved"] },
+        "adminReply": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerName", "subject", "message", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": "AdminRecord", "description": "Admin role directory" },
+    "/settings/{settingId}": { "schema": "PlatformSettings", "description": "Global platform configuration" },
+    "/users/{uid}": { "schema": "UserProfile", "description": "Private user account profiles" },
+    "/shops/{shopId}": { "schema": "Shop", "description": "Purnia shops and approval status" },
+    "/products/{productId}": { "schema": "Product", "description": "Storefront products" },
+    "/deliveryPartners/{partnerId}": { "schema": "DeliveryPartner", "description": "Delivery partners and wallets" },
+    "/orders/{orderId}": { "schema": "Order", "description": "Customer orders and live status" },
+    "/transactions/{txId}": { "schema": "Transaction", "description": "Commission and wallet ledger" },
+    "/complaints/{complaintId}": { "schema": "Complaint", "description": "Customer support tickets" }
+  }
+}

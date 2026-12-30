@@ -1,0 +1,25 @@
+{
+  "name": "APNA BASKET",
+  "short_name": "Apna Basket",
+  "description": "Har Zaroorat, Aapke Paas! Hyperlocal quick-commerce shopping & 15-min express delivery in Purnia, Bihar.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#2D0812",
+  "theme_color": "#3B0A18",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --color-burgundy-950: #24060e;
+  --color-burgundy-900: #3b0a18;
+  --color-burgundy-800: #520f22;
+  --color-burgundy-700: #6b1228;
+  --color-burgundy-600: #871c36;
+  --color-cream-50: #fdfbf8;
+  --color-cream-100: #faf6f0;
+  --color-cream-200: #f1e9dd;
+  --color-apna-green: #0e7c47;
+  --color-apna-green-dark: #095b33;
+  --color-apna-gold: #d9a441;
+}
+
+:root {
+  font-family: var(--font-sans);
+  color: #1f1215;
+  background-color: #faf6f0;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth scrollbar hiding for category strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Promotional marquee animation */
+@keyframes apna-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-apna-marquee {
+  display: flex;
+  width: max-content;
+  animation: apna-marquee 26s linear infinite;
+}
+
+.animate-apna-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Subtle bell ring shake for incoming new order alerts */
+@keyframes apna-bell-shake {
+  0%, 100% { transform: rotate(0deg); }
+  12% { transform: rotate(18deg); }
+  24% { transform: rotate(-16deg); }
+  36% { transform: rotate(12deg); }
+  48% { transform: rotate(-10deg); }
+  60% { transform: rotate(6deg); }
+  72% { transform: rotate(-4deg); }
+}
+
+.animate-apna-bell {
+  animation: apna-bell-shake 0.9s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .animate-apna-marquee,
+  .animate-apna-bell {
+    animation: none;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
